@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DoomLock Clean Light + Charcoal + Lavender Palette -->
+    <color name="dl_bg_light">#F6F6FB</color>
+    <color name="dl_bg_white">#FFFFFF</color>
+    <color name="dl_bg_lavender_tint">#EFEBFB</color>
+    <color name="dl_bg_charcoal">#1E2028</color>
+    <color name="dl_bg_charcoal_soft">#262934</color>
+
+    <!-- Surfaces & Borders -->
+    <color name="dl_card_white">#FFFFFF</color>
+    <color name="dl_surface_subtle">#F2F3F8</color>
+    <color name="dl_border_subtle">#E7E8F0</color>
+    <color name="dl_border_strong">#D6D4EC</color>
+
+    <!-- Accents: Soft Periwinkle Lavender & Crisp Charcoal -->
+    <color name="dl_lavender">#8679F5</color>
+    <color name="dl_lavender_bright">#9A8FFF</color>
+    <color name="dl_lavender_dark">#6C5CE7</color>
+    <color name="dl_lavender_track">#E7E4FC</color>
+    <color name="dl_lavender_soft">#F0EEFE</color>
+
+    <!-- Mood & Semantic Accents (from reference screenshot) -->
+    <color name="dl_mood_pink">#F27CA7</color>
+    <color name="dl_mood_cyan">#8ADCEB</color>
+    <color name="dl_mint_ok">#7EE0A5</color>
+    <color name="dl_coral">#FF5E6C</color>
+    <color name="dl_coral_bg">#1FFF5E6C</color>
+    <color name="dl_amber">#F59E0B</color>
+    <color name="dl_amber_bg">#1FF59E0B</color>
+
+    <!-- Typography -->
+    <color name="dl_text_primary">#181920</color>
+    <color name="dl_text_secondary">#7D818E</color>
+    <color name="dl_text_muted">#A4A8B5</color>
+    <color name="dl_text_on_dark">#FFFFFF</color>
+    <color name="dl_text_on_dark_muted">#A2A6B5</color>
+
+    <!-- Legacy aliases updated to clean palette -->
+    <color name="dl_bg_deep">@color/dl_bg_light</color>
+    <color name="dl_bg_mid">@color/dl_bg_white</color>
+    <color name="dl_glass_surface">@color/dl_card_white</color>
+    <color name="dl_glass_surface_elevated">@color/dl_bg_lavender_tint</color>
+    <color name="dl_glass_surface_subtle">@color/dl_surface_subtle</color>
+    <color name="dl_glass_subbar">@color/dl_surface_subtle</color>
+    <color name="dl_glass_dock">@color/dl_bg_white</color>
+    <color name="dl_glass_border">@color/dl_border_subtle</color>
+    <color name="dl_glass_border_strong">@color/dl_border_strong</color>
+    <color name="dl_emerald">@color/dl_lavender</color>
+    <color name="dl_emerald_bright">@color/dl_lavender_dark</color>
+    <color name="dl_emerald_mid">@color/dl_lavender</color>
+    <color name="dl_emerald_dark">@color/dl_bg_charcoal</color>
+    <color name="dl_on_emerald">#FFFFFF</color>
+
+    <!-- App Badge Colors -->
+    <color name="badge_instagram">#E1306C</color>
+    <color name="badge_youtube">#FF3B30</color>
+    <color name="badge_tiktok">#181920</color>
+    <color name="badge_snapchat">#F59E0B</color>
+    <color name="badge_reddit">#FF6B35</color>
+    <color name="badge_twitter">#38BDF8</color>
+
+    <!-- Material 3 Theme Mappings -->
+    <color name="md_primary">@color/dl_lavender</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">@color/dl_lavender_soft</color>
+    <color name="md_on_primary_container">@color/dl_text_primary</color>
+
+    <color name="md_secondary">@color/dl_bg_charcoal</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">@color/dl_surface_subtle</color>
+    <color name="md_on_secondary_container">@color/dl_text_primary</color>
+
+    <color name="md_tertiary">@color/dl_mood_pink</color>
+    <color name="md_on_tertiary">#FFFFFF</color>
+    <color name="md_tertiary_container">#26F27CA7</color>
+    <color name="md_on_tertiary_container">@color/dl_text_primary</color>
+
+    <color name="md_error">@color/dl_coral</color>
+    <color name="md_on_error">#FFFFFF</color>
+
+    <color name="md_background">@color/dl_bg_light</color>
+    <color name="md_on_background">@color/dl_text_primary</color>
+    <color name="md_surface">@color/dl_bg_white</color>
+    <color name="md_on_surface">@color/dl_text_primary</color>
+    <color name="md_surface_variant">@color/dl_surface_subtle</color>
+    <color name="md_on_surface_variant">@color/dl_text_secondary</color>
+    <color name="md_surface_container">@color/dl_card_white</color>
+    <color name="md_outline">@color/dl_text_muted</color>
+    <color name="md_outline_variant">@color/dl_border_subtle</color>
+
+    <!-- Priority levels used by the course / blocker list -->
+    <color name="priority_high">#FF5E6C</color>
+    <color name="priority_medium">#F59E0B</color>
+    <color name="priority_low">#6C5CE7</color>
+</resources>

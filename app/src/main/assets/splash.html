@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Doom Lock splash</title>
+<style>
+  :root { --bg:#1E2028; --muted:#8E93A3; }
+  html,body { height:100%; margin:0; background:var(--bg); overflow:hidden; }
+  body { display:flex; align-items:center; justify-content:center; font-family:Roboto,"Helvetica Neue",Arial,sans-serif; }
+  svg { height:100%; max-height:100vh; max-width:100%; }
+</style>
+</head>
+<body>
+<svg id="s" viewBox="0 0 360 640" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="slider" x1="0" x2="1"><stop offset="0" stop-color="#7FDDF2"/><stop offset=".55" stop-color="#A78BFA"/><stop offset="1" stop-color="#F472B6"/></linearGradient>
+    <linearGradient id="shk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7FDDF2"/><stop offset="1" stop-color="#A78BFA"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#C77DC0" stop-opacity=".4"/><stop offset="1" stop-color="#C77DC0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="360" height="640" fill="#1E2028"/>
+  <circle id="glow" cx="180" cy="260" r="150" fill="url(#glow)" opacity="0"/>
+  <g id="lock">
+    <path id="shackle" fill="none" stroke="url(#shk)" stroke-width="16" stroke-linecap="round"/>
+    <polygon id="ring" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2.5" stroke-linejoin="round"/>
+    <polygon id="body" stroke="#1E2028" stroke-width="5" stroke-linejoin="round"/>
+    <g id="face" opacity="0">
+      <g fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round">
+        <circle cx="-17" cy="0" r="12"/><circle cx="17" cy="0" r="12"/><path d="M-5 0H5"/>
+      </g>
+      <circle cx="-17" cy="0" r="4.5" fill="#1E2028"/><circle cx="17" cy="0" r="4.5" fill="#1E2028"/>
+      <path d="M-11 26Q0 36 11 26" fill="none" stroke="#1E2028" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g id="word" opacity="0">
+    <text x="180" y="430" text-anchor="middle" font-size="42" font-weight="800" letter-spacing="5" fill="#fff">DOOM <tspan fill="#E69AD6">LOCK</tspan></text>
+    <text x="180" y="462" text-anchor="middle" font-size="13" font-weight="500" letter-spacing="4" fill="#8E93A3">TAKE BACK YOUR SCROLL</text>
+  </g>
+  <rect x="50" y="560" width="260" height="8" rx="4" fill="#2C2F3B"/>
+  <rect id="bar" x="50" y="560" width="0" height="8" rx="4" fill="url(#slider)"/>
+  <circle id="thumb" cx="50" cy="564" r="11" fill="#F472B6" stroke="#1E2028" stroke-width="4"/>
+</svg>
+<script>
+const $ = id => document.getElementById(id);
+const R = 78, CX = 180, CY = 260, N = 84;
+const COLORS = ["#7FDDF2","#8FB4F5","#A78BFA","#C78BEA","#E69AD6"];
+const SIDES = [3,4,5,6,7];
+
+function shape(n){
+  const v = [];
+  for (let k=0;k<n;k++){ const a=-Math.PI/2+Math.PI/n+k*2*Math.PI/n; v.push([R*Math.cos(a), R*Math.sin(a)]); }
+  const seg=[]; let total=0;
+  for (let k=0;k<n;k++){ const a=v[k], b=v[(k+1)%n]; const l=Math.hypot(b[0]-a[0], b[1]-a[1]); seg.push(l); total+=l; }
+  const start = total - total/n/2;
+  const pts = [];
+  for (let i=0;i<N;i++){
+    let d = (start + i/N*total) % total, k = 0;
+    while (d > seg[k]) { d -= seg[k]; k++; }
+    const a=v[k], b=v[(k+1)%n], t=d/seg[k];
+    pts.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]);
+  }
+  return pts;
+}
+const SHAPES = SIDES.map(shape);
+const ease = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+const lerp = (a,b,t) => a+(b-a)*t;
+function mixHex(a,b,t){
+  const p = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const A=p(a), B=p(b);
+  return "#"+A.map((x,i)=>Math.round(lerp(x,B[i],t)).toString(16).padStart(2,"0")).join("");
+}
+
+const HOLD=380, MORPH=420, POP=420, STAGE=HOLD+MORPH;
+const T_MORPH_END = POP + 4*STAGE;
+const T_CLOSE = T_MORPH_END + 150, T_CLOSE_END = T_CLOSE + 350;
+const T_WORD = T_CLOSE_END, T_END = T_WORD + 700;
+let t0 = performance.now();
+
+function frame(now){
+  const t = now - t0;
+  let i = 0, m = 0;
+  if (t > POP){
+    const s = t - POP;
+    i = Math.min(3, Math.floor(s/STAGE));
+    m = s >= 4*STAGE ? 1 : ease(Math.max(0, Math.min(1, (s - i*STAGE - HOLD)/MORPH)));
+  }
+  const A = SHAPES[i], B = SHAPES[Math.min(4,i+1)];
+  let pts = A.map((p,k)=>[lerp(p[0],B[k][0],m), lerp(p[1],B[k][1],m)]);
+  const ys = pts.map(p=>p[1]), minY=Math.min(...ys), maxY=Math.max(...ys);
+  const off = -(minY+maxY)/2;
+  pts = pts.map(p=>[p[0], p[1]+off]);
+  const top = minY + off;
+  const color = mixHex(COLORS[i], COLORS[Math.min(4,i+1)], m);
+
+  let sc = ease(Math.min(1, t/POP));
+  const c = Math.max(0, Math.min(1, (t - T_CLOSE)/(T_CLOSE_END - T_CLOSE)));
+  sc *= 1 + .07*Math.sin(c*Math.PI);
+  $("lock").setAttribute("transform", `translate(${CX} ${CY}) scale(${sc})`);
+
+  const str = q => q.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+  $("body").setAttribute("points", str(pts));
+  $("body").setAttribute("fill", color);
+  $("ring").setAttribute("points", str(pts.map(p=>[p[0]*1.12, p[1]*1.12])));
+
+  const open = 1 - ease(c);
+  const half = 20, h = 30;
+  $("shackle").setAttribute("d", `M${-half} ${top+6} V${top-h} A${half} ${half} 0 0 1 ${half} ${top-h} V${top+6}`);
+  $("shackle").setAttribute("transform", `translate(0 ${-18*open}) rotate(${-14*open} ${half} ${top})`);
+
+  const f = Math.max(0, Math.min(1, (t - T_MORPH_END)/300));
+  $("face").setAttribute("opacity", f);
+  $("face").setAttribute("transform", `translate(0 ${off+12})`);
+  $("glow").setAttribute("opacity", c);
+  $("word").setAttribute("opacity", Math.max(0, Math.min(1, (t - T_WORD)/500)));
+  const p = Math.min(1, t/T_END);
+  $("bar").setAttribute("width", 260*p);
+  $("thumb").setAttribute("cx", 50 + 260*p);
+
+  if (t < T_END + 50) requestAnimationFrame(frame);
+}
+t0 = performance.now();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

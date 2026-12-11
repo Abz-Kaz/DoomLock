@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App -->
+    <string name="app_name">DoomLock</string>
+    <string name="app_tagline">DIGITAL WELLNESS · FOCUS HABITS</string>
+    <string name="accessibility_service_label">DoomLock App Shield</string>
+    <string name="accessibility_service_description">Detects when a restricted app is opened during Focus Mode or after its daily limit and redirects you to your study priorities.</string>
+    <string name="google_web_client_id">YOUR_WEB_CLIENT_ID.apps.googleusercontent.com</string>
+    <string name="api_base_url">http://192.168.0.100:3000</string>
+    <string name="auth_google_cta">Continue with Google</string>
+    <string name="auth_google_unconfigured">Add your Google Cloud Web Client ID in strings.xml (google_web_client_id) to enable Google Sign-In.</string>
+
+    <!-- Auth / Onboarding -->
+    <string name="auth_headline">Take back\nyour time.</string>
+    <string name="auth_subtitle">Cut distractions and build focus habits that actually last.</string>
+    <string name="auth_badge_limit">Limit reached</string>
+    <string name="auth_badge_focus">Focus 25:00</string>
+    <string name="auth_hint_name">Full name</string>
+    <string name="auth_hint_email">you@university.edu</string>
+    <string name="auth_hint_password">Password</string>
+    <string name="auth_forgot_password">Forgot password?</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_create_account">Create account</string>
+    <string name="auth_switch_to_signin">Already have an account? Sign in</string>
+    <string name="auth_continue_local">Continue locally without account</string>
+    <string name="auth_error_name">Enter your name</string>
+    <string name="auth_error_email">Enter a valid email address</string>
+    <string name="auth_error_password">Password must be at least 6 characters</string>
+    <string name="auth_reset_sent">Local profile: enter your email and a new password.</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_limits">Limits</string>
+    <string name="nav_focus">Focus</string>
+    <string name="nav_reports">Reports</string>
+
+    <!-- Dashboard -->
+    <string name="dash_greeting_default">Good morning</string>
+    <string name="dash_subtitle">Stay focused, one limit at a time.</string>
+    <string name="dash_live_badge">Live</string>
+    <string name="dash_demo_badge">Local demo</string>
+    <string name="cd_settings">Settings and profile</string>
+    <string name="cd_notifications">Notifications</string>
+
+    <!-- Dashboard: permission banner -->
+    <string name="dash_permission_title">Usage Access needed</string>
+    <string name="dash_permission_message">Allow Android Usage Access so DoomLock can track real daily screen time.</string>
+    <string name="dash_grant_permission">Grant access</string>
+
+    <!-- Dashboard: Bento & Cards -->
+    <string name="dash_usage_label">Screen time</string>
+    <string name="dash_goal_format">of %1$s goal</string>
+    <string name="dash_focus_today_label">Focus today</string>
+    <string name="dash_streak_label">Streak</string>
+    <string name="dash_streak_days_format">%1$d days</string>
+    <string name="dash_this_week">This week</string>
+    <string name="dash_checkin_title">Daily check-in</string>
+    <string name="dash_checkin_subtitle">How do you feel about your usage today?</string>
+    <string name="dash_checkin_cta">Reflect</string>
+    <string name="dash_top_apps">Top apps</string>
+    <string name="dash_see_all">See all</string>
+    <string name="dash_start_focus_cta">Start focus session</string>
+    <string name="dash_monitoring_title">Shield monitoring</string>
+    <string name="dash_monitoring_on">Active · Watching app limits</string>
+    <string name="dash_monitoring_off">Paused · Limits unenforced</string>
+
+    <!-- App Limits (Set time limits) -->
+    <string name="limits_title">Set time limits</string>
+    <string name="limits_subtitle">Set a screen time limit for each day of the week</string>
+    <string name="limits_timing">Timing</string>
+    <string name="limits_schedule">Schedule</string>
+    <string name="limits_allow">Allow</string>
+    <string name="limits_hours">hours</string>
+    <string name="limits_min">min</string>
+    <string name="limits_select_apps">Select blocked apps</string>
+    <string name="limits_set_limit_hint">Set time limit</string>
+    <string name="limits_count_format">%1$d apps limited</string>
+    <string name="limits_save">Save limits</string>
+    <string name="limits_saved_toast">Daily app limits saved locally</string>
+    <string name="limits_add_app">Add app limit</string>
+
+    <!-- Mood Check-in -->
+    <string name="mood_skip">Skip</string>
+    <string name="mood_ok">Ok</string>
+    <string name="mood_prompt_format">%1$s, how do you feel about your %2$s usage today?</string>
+    <string name="mood_why_format">Why did you use %1$s?</string>
+    <string name="mood_apply_format">Apply to %1$s</string>
+    <string name="mood_saved_toast">Daily reflection saved</string>
+
+    <!-- Focus Mode -->
+    <string name="focus_title">Focus mode</string>
+    <string name="focus_session_label">Study session</string>
+    <string name="focus_remaining">remaining</string>
+    <string name="focus_blocked_apps">Blocked apps</string>
+    <string name="focus_paused_count_format">%1$d apps paused</string>
+    <string name="focus_start">Start session</string>
+    <string name="focus_pause">Pause</string>
+    <string name="focus_resume">Resume</string>
+    <string name="focus_end">End session</string>
+    <string name="focus_preview_blocker">Preview study blocker</string>
+    <string name="focus_completed_msg">Focus session complete! Progress updated.</string>
+
+    <!-- Reports -->
+    <string name="reports_title">Weekly report</string>
+    <string name="reports_period">This week</string>
+    <string name="reports_total_week">Total this week</string>
+    <string name="reports_avg_day">Avg per day</string>
+    <string name="reports_goal_progress">Goal progress</string>
+    <string name="reports_on_track">on track</string>
+    <string name="reports_top_used">Top used apps</string>
+    <string name="reports_achievements">Achievements</string>
+    <string name="reports_view_all">View all</string>
+
+    <!-- Blocker screen -->
+    <string name="blocker_badge">DOOMLOCK SHIELD</string>
+    <string name="blocker_title">Time for a break from scrolling</string>
+    <string name="blocker_usage_summary">A distracting app reached its daily limit or Focus Mode is active. Switch back to your study priorities.</string>
+    <string name="blocker_section_label">Study priorities</string>
+    <string name="blocker_empty">No study courses configured yet.</string>
+    <string name="btn_open_classroom">Open Google Classroom</string>
+    <string name="btn_dismiss">Return to DoomLock</string>
+
+    <!-- Priorities -->
+    <string name="priority_high">High priority</string>
+    <string name="priority_medium">Medium priority</string>
+    <string name="priority_low">On track</string>
+</resources>
