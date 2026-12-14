@@ -116,6 +116,8 @@ public class PortalConnectActivity extends AppCompatActivity {
         WebSettings settings = webPortal.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
 
@@ -166,6 +168,9 @@ public class PortalConnectActivity extends AppCompatActivity {
                 progressPortal.setVisibility(View.VISIBLE);
                 handler.removeCallbacks(stepRunnable);
                 handler.postDelayed(stepRunnable, STEP_POLL_DELAY_MS);
+            } else if ("WAITING_FOR_MARKS_PAGE".equals(action)) {
+                tvPortalStatus.setText("Open Marks Report from the menu, then tap Sync Marks Now");
+                progressPortal.setVisibility(View.GONE);
             } else if ("SCANNING_COURSE".equals(action)) {
                 int total = res.optInt("totalCourses", 1);
                 int nextIdx = res.optInt("nextIndex", courseIndex + 1);

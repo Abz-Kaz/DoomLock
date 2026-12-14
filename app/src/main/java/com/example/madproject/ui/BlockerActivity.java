@@ -57,9 +57,9 @@ public class BlockerActivity extends AppCompatActivity {
         rvCourses.setAdapter(adapter);
 
         DoomLockStore store = new DoomLockStore(this);
-        List<Course> courses = store.getClassroomCourses();
+        List<Course> courses = store.getPortalMarksSortedHighToLow();
         if (courses.isEmpty()) {
-            courses = defaultFallbackCourses();
+            courses = store.getClassroomCourses();
         }
         applyCourses(courses);
 
@@ -81,7 +81,7 @@ public class BlockerActivity extends AppCompatActivity {
 
         if (DoomLockApiClient.hasClassroomPermissions(this)) {
             DoomLockApiClient.syncClassroomWithGoogleAccount(this, refreshCallback);
-        } else {
+        } else if (courses.isEmpty()) {
             DoomLockApiClient.fetchClassroomCourses(this, refreshCallback);
         }
 

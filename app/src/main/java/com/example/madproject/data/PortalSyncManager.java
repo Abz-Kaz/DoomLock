@@ -32,8 +32,8 @@ import java.util.Map;
  */
 public final class PortalSyncManager {
 
-    private static final long SYNC_TIMEOUT_MS = 30000L;
-    private static final long STEP_POLL_DELAY_MS = 1300L;
+    private static final long SYNC_TIMEOUT_MS = 35000L;
+    private static final long STEP_POLL_DELAY_MS = 1400L;
 
     public interface SyncCallback {
         void onSuccess(int syncedCount);
@@ -47,25 +47,43 @@ public final class PortalSyncManager {
     /**
      * Multi-step JS driver:
      * 1) Detects login screen (LOGIN_REQUIRED).
-     * 2) Clicks "Marks Report" in the left sidebar if not already there (NAVIGATING_TO_MARKS).
-     * 3) Iterates each course (via <select> or clickable course items), sums Obtained & Total marks
-     *    across all examination types for that subject, and returns 0%-100% averages.
+     * 2) Searches document + same-origin iframes using textContent (works even when mobile sidebar is collapsed)
+     *    and clicks "Marks Report" on the left (NAVIGATING_TO_MARKS).
+     * 3) Iterates each course (<select> or clickable course items), sums Obtained & Total marks across all
+     *    examination types for that subject, and computes 0%-100% averages.
+     * 4) Never returns DONE_ALL with 0 courses automatically; returns WAITING_FOR_MARKS_PAGE instead.
      */
     public static String stepMarksSyncScript(int courseIndex) {
         return "(function() {"
                 + "try {"
+                + "  var docs = [document];"
+                + "  var iframes = document.querySelectorAll('iframe');"
+                + "  for (var f = 0; f < iframes.length; f++) {"
+                + "    try { if (iframes[f].contentDocument) docs.push(iframes[f].contentDocument); } catch (e) {}"
+                + "  }"
+                + "  function qAll(sel) {"
+                + "    var out = [];"
+                + "    for (var d = 0; d < docs.length; d++) {"
+                + "      var list = docs[d].querySelectorAll(sel);"
+                + "      for (var i = 0; i < list.length; i++) out.push(list[i]);"
+                + "    }"
+                + "    return out;"
+                + "  }"
                 + "  var url = window.location.href || '';"
-                + "  var pw = document.querySelector('input[type=\"password\"]');"
-                + "  if (pw && pw.offsetParent !== null) {"
-                + "    return JSON.stringify({ action: 'LOGIN_REQUIRED', url: url });"
+                + "  var pws = qAll('input[type=\"password\"]');"
+                + "  for (var p = 0; p < pws.length; p++) {"
+                + "    if (pws[p].offsetParent !== null) {"
+                + "      return JSON.stringify({ action: 'LOGIN_REQUIRED', url: url });"
+                + "    }"
                 + "  }"
                 + "  function norm(s) { return (s || '').replace(/\\s+/g, ' ').trim(); }"
+                + "  function txtOf(el) { return norm(el ? (el.innerText || el.textContent || '') : ''); }"
                 + "  function num(s) {"
                 + "    var m = (s || '').replace(/,/g, '').match(/-?\\d+(?:\\.\\d+)?/);"
                 + "    return m ? parseFloat(m[0]) : NaN;"
                 + "  }"
                 + "  function extractCurrentCourseMarks(fallbackName) {"
-                + "    var tables = document.querySelectorAll('table');"
+                + "    var tables = qAll('table');"
                 + "    var obtainedSum = 0, totalSum = 0, examTypes = 0;"
                 + "    for (var t = 0; t < tables.length; t++) {"
                 + "      var rows = tables[t].querySelectorAll('tr');"
@@ -73,7 +91,7 @@ public final class PortalSyncManager {
                 + "      var obtIdx = -1, totIdx = -1, nameIdx = 0;"
                 + "      var headerCells = rows[0].querySelectorAll('th, td');"
                 + "      for (var h = 0; h < headerCells.length; h++) {"
-                + "        var ht = norm(headerCells[h].innerText).toLowerCase();"
+                + "        var ht = txtOf(headerCells[h]).toLowerCase();"
                 + "        if (ht.indexOf('obtain') !== -1 || ht === 'obt' || ht.indexOf('obt.') !== -1 || ht.indexOf('scored') !== -1) obtIdx = h;"
                 + "        else if (ht.indexOf('total') !== -1 || ht.indexOf('max') !== -1 || ht.indexOf('full') !== -1) totIdx = h;"
                 + "        else if (ht.indexOf('exam') !== -1 || ht.indexOf('type') !== -1 || ht.indexOf('assess') !== -1 || ht.indexOf('title') !== -1) nameIdx = h;"
@@ -84,9 +102,9 @@ public final class PortalSyncManager {
                 + "      for (var r = 1; r < rows.length; r++) {"
                 + "        var cells = rows[r].querySelectorAll('td, th');"
                 + "        if (cells.length <= Math.max(obtIdx, totIdx)) continue;"
-                + "        var label = norm(cells[nameIdx] ? cells[nameIdx].innerText : '').toLowerCase();"
-                + "        var o = obtIdx >= 0 ? num(cells[obtIdx].innerText) : NaN;"
-                + "        var tot = totIdx >= 0 ? num(cells[totIdx].innerText) : NaN;"
+                + "        var label = txtOf(cells[nameIdx]).toLowerCase();"
+                + "        var o = obtIdx >= 0 ? num(txtOf(cells[obtIdx])) : NaN;"
+                + "        var tot = totIdx >= 0 ? num(txtOf(cells[totIdx])) : NaN;"
                 + "        if (isNaN(o) || isNaN(tot) || tot <= 0) continue;"
                 + "        if (/^(grand\\s*)?total$|^overall$|^sum$/.test(label)) {"
                 + "          summaryObt = o; summaryTot = tot;"
@@ -115,10 +133,9 @@ public final class PortalSyncManager {
                 + "      alternateLink: url"
                 + "    };"
                 + "  }"
-                + "  var pageText = norm(document.body ? document.body.innerText : '').toLowerCase();"
+                + "  var pageText = norm(document.body ? (document.body.innerText || document.body.textContent || '') : '').toLowerCase();"
                 + "  var lowerUrl = url.toLowerCase();"
-                + "  var hasCourseSelect = false;"
-                + "  var selects = document.querySelectorAll('select');"
+                + "  var selects = qAll('select');"
                 + "  var courseSelect = null, courseOptions = [];"
                 + "  for (var s = 0; s < selects.length; s++) {"
                 + "    var opts = selects[s].options;"
@@ -130,29 +147,35 @@ public final class PortalSyncManager {
                 + "      validOpts.push({ index: o, value: val, text: txt });"
                 + "    }"
                 + "    if (validOpts.length >= 1) {"
-                + "      courseSelect = selects[s]; courseOptions = validOpts; hasCourseSelect = true; break;"
+                + "      courseSelect = selects[s]; courseOptions = validOpts; break;"
                 + "    }"
                 + "  }"
+                + "  var hasCourseSelect = courseOptions.length > 0;"
                 + "  var onMarksPage = lowerUrl.indexOf('mark') !== -1 || lowerUrl.indexOf('result') !== -1 || pageText.indexOf('marks report') !== -1 || hasCourseSelect;"
                 + "  if (!onMarksPage) {"
-                + "    var links = document.querySelectorAll('a, button, li, span');"
+                + "    var links = qAll('a, button, li, span');"
                 + "    var target = null;"
                 + "    for (var i = 0; i < links.length; i++) {"
-                + "      var t = norm(links[i].innerText);"
-                + "      if (/^marks\\s*report$/i.test(t) || /marks\\s*report/i.test(t)) { target = links[i]; break; }"
+                + "      var t = txtOf(links[i]);"
+                + "      var href = (links[i].getAttribute && links[i].getAttribute('href')) ? links[i].getAttribute('href').toLowerCase() : '';"
+                + "      if (/^marks\\s*report$/i.test(t) || /marks\\s*report/i.test(t) || href.indexOf('mark') !== -1) { target = links[i]; break; }"
                 + "    }"
                 + "    if (!target) {"
                 + "      for (var j = 0; j < links.length; j++) {"
-                + "        var t2 = norm(links[j].innerText);"
+                + "        var t2 = txtOf(links[j]);"
                 + "        if (/^marks$/i.test(t2)) { target = links[j]; break; }"
                 + "      }"
                 + "    }"
                 + "    if (target) {"
-                + "      target.click();"
+                + "      var clickable = target.closest ? (target.closest('a, button') || target) : target;"
+                + "      clickable.click();"
                 + "      return JSON.stringify({ action: 'NAVIGATING_TO_MARKS', url: url });"
                 + "    }"
+                + "    var toggle = document.querySelector('[data-toggle=\"push-menu\"], [data-widget=\"pushmenu\"], .sidebar-toggle, .navbar-toggler, button[aria-label*=\"menu\" i]');"
+                + "    if (toggle) { toggle.click(); }"
+                + "    return JSON.stringify({ action: 'WAITING_FOR_MARKS_PAGE', url: url });"
                 + "  }"
-                + "  if (hasCourseSelect && courseOptions.length > 0) {"
+                + "  if (hasCourseSelect) {"
                 + "    var selectedOpt = courseSelect.options[courseSelect.selectedIndex];"
                 + "    var currentName = selectedOpt ? norm(selectedOpt.text) : '';"
                 + "    var extracted = (currentName && !/^(-+|select|choose)/i.test(currentName)) ? extractCurrentCourseMarks(currentName) : null;"
@@ -161,8 +184,11 @@ public final class PortalSyncManager {
                 + "      courseSelect.selectedIndex = nextOpt.index;"
                 + "      courseSelect.value = nextOpt.value;"
                 + "      courseSelect.dispatchEvent(new Event('change', { bubbles: true }));"
-                + "      var showBtn = document.querySelector('input[type=\"submit\"], button[type=\"submit\"]');"
-                + "      if (showBtn && /show|view|search|get|load/i.test(norm(showBtn.value || showBtn.innerText))) { showBtn.click(); }"
+                + "      var btns = qAll('input[type=\"submit\"], button[type=\"submit\"], button');"
+                + "      for (var b = 0; b < btns.length; b++) {"
+                + "        var bt = norm(btns[b].value || btns[b].innerText || btns[b].textContent);"
+                + "        if (/^(show|view|search|get|load|submit)/i.test(bt)) { btns[b].click(); break; }"
+                + "      }"
                 + "      return JSON.stringify({"
                 + "        action: 'SCANNING_COURSE',"
                 + "        totalCourses: courseOptions.length,"
@@ -174,15 +200,14 @@ public final class PortalSyncManager {
                 + "    return JSON.stringify({ action: 'DONE', totalCourses: courseOptions.length, extractedCourse: extracted });"
                 + "  }"
                 + "  var courseLinks = [];"
-                + "  var candidates = document.querySelectorAll('.course-card, .subject-card, a[href*=\"mark\" i], a[href*=\"course\" i], button[data-course]');"
+                + "  var candidates = qAll('.course-card, .subject-card, a[href*=\"mark\" i], a[href*=\"course\" i], button[data-course]');"
                 + "  for (var k = 0; k < candidates.length; k++) {"
-                + "    var cTxt = norm(candidates[k].innerText);"
+                + "    var cTxt = txtOf(candidates[k]);"
                 + "    if (cTxt.length >= 3 && cTxt.length <= 90 && !/marks\\s*report/i.test(cTxt)) {"
                 + "      courseLinks.push({ el: candidates[k], name: cTxt });"
                 + "    }"
                 + "  }"
                 + "  if (courseLinks.length > 0 && " + courseIndex + " <= courseLinks.length) {"
-                + "    var activeTitle = norm((document.querySelector('h1, h2, h3, .course-title, .subject-title') || {}).innerText) || ('Course ' + " + courseIndex + ");"
                 + "    var ext2 = " + courseIndex + " > 0 ? extractCurrentCourseMarks(courseLinks[" + Math.max(0, courseIndex - 1) + "].name) : null;"
                 + "    if (" + courseIndex + " < courseLinks.length) {"
                 + "      var item = courseLinks[" + courseIndex + "];"
@@ -192,8 +217,10 @@ public final class PortalSyncManager {
                 + "    return JSON.stringify({ action: 'DONE', totalCourses: courseLinks.length, extractedCourse: ext2 });"
                 + "  }"
                 + "  var single = extractCurrentCourseMarks('University Portal Marks');"
-                + "  var all = single ? [single] : [];"
-                + "  return JSON.stringify({ action: 'DONE_ALL', courses: all });"
+                + "  if (single) {"
+                + "    return JSON.stringify({ action: 'DONE_ALL', courses: [single] });"
+                + "  }"
+                + "  return JSON.stringify({ action: 'WAITING_FOR_MARKS_PAGE', url: url });"
                 + "} catch (e) {"
                 + "  return JSON.stringify({ action: 'ERROR', error: String(e) });"
                 + "}"
@@ -245,6 +272,8 @@ public final class PortalSyncManager {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
 
@@ -252,6 +281,7 @@ public final class PortalSyncManager {
         Handler handler = new Handler(Looper.getMainLooper());
         final boolean[] finished = {false};
         final int[] courseIndex = {0};
+        final int[] waitingRetries = {0};
         final Map<String, JSONObject> collectedCourses = new LinkedHashMap<>();
 
         Runnable cleanup = () -> {
@@ -311,6 +341,16 @@ public final class PortalSyncManager {
                     if (callback != null) callback.onSessionExpired(dueAt);
                 } else if ("NAVIGATING_TO_MARKS".equals(action)) {
                     handler.postDelayed(runStep[0], STEP_POLL_DELAY_MS);
+                } else if ("WAITING_FOR_MARKS_PAGE".equals(action)) {
+                    waitingRetries[0]++;
+                    if (waitingRetries[0] <= 4) {
+                        handler.postDelayed(runStep[0], STEP_POLL_DELAY_MS);
+                    } else {
+                        finished[0] = true;
+                        handler.removeCallbacks(timeoutRunnable);
+                        cleanup.run();
+                        if (callback != null) callback.onError("Marks Report page not found");
+                    }
                 } else if ("SCANNING_COURSE".equals(action)) {
                     courseIndex[0] = res.optInt("nextIndex", courseIndex[0] + 1);
                     handler.postDelayed(runStep[0], STEP_POLL_DELAY_MS);
@@ -352,7 +392,7 @@ public final class PortalSyncManager {
             public void onPageFinished(WebView view, String url) {
                 if (finished[0]) return;
                 handler.removeCallbacks(runStep[0]);
-                handler.postDelayed(runStep[0], 600L);
+                handler.postDelayed(runStep[0], 700L);
             }
 
             @Override
