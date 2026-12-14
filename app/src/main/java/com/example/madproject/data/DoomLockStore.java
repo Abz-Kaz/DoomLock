@@ -37,6 +37,13 @@ public final class DoomLockStore {
     private static final String KEY_LAST_MOOD_REASON = "last_mood_reason";
     private static final String KEY_FOCUS_ACTIVE_UNTIL = "focus_active_until_ms";
     private static final String KEY_CLASSROOM_COURSES_JSON = "classroom_courses_json";
+    private static final String KEY_PORTAL_URL = "portal_url";
+    private static final String KEY_PORTAL_SETUP_DONE = "portal_setup_done";
+    private static final String KEY_PORTAL_CONNECTED = "portal_connected";
+    private static final String KEY_PORTAL_SESSION_EXPIRED = "portal_session_expired";
+    private static final String KEY_PORTAL_REAUTH_DUE_AT_MS = "portal_reauth_due_at_ms";
+    private static final String KEY_PORTAL_LAST_SYNC_MS = "portal_last_sync_ms";
+    private static final String KEY_PORTAL_MARKS_JSON = "portal_marks_json";
     private static final String KEY_DAILY_USAGE_PREFIX = "daily_usage_";
     private static final String KEY_DAILY_FOCUS_PREFIX = "daily_focus_";
     private static final String KEY_DAILY_MOOD_PREFIX = "daily_mood_";
@@ -401,5 +408,131 @@ public final class DoomLockStore {
     public com.example.madproject.ui.Course getWeakestClassroomCourse() {
         List<com.example.madproject.ui.Course> courses = getClassroomCourses();
         return courses.isEmpty() ? null : courses.get(0);
+    }
+
+    // ---------- University Portal Session & Marks ----------
+
+    public String getPortalUrl(String fallbackUrl) {
+        String saved = prefs.getString(KEY_PORTAL_URL, "");
+        return saved.trim().isEmpty() ? fallbackUrl : saved.trim();
+    }
+
+    public boolean isPortalSetupDone() {
+        return prefs.getBoolean(KEY_PORTAL_SETUP_DONE, false);
+    }
+
+    public boolean isPortalConnected() {
+        return prefs.getBoolean(KEY_PORTAL_CONNECTED, false);
+    }
+
+    public boolean isPortalSessionExpired() {
+        return prefs.getBoolean(KEY_PORTAL_SESSION_EXPIRED, false);
+    }
+
+    public long getPortalReauthDueAtMs() {
+        return prefs.getLong(KEY_PORTAL_REAUTH_DUE_AT_MS, 0L);
+    }
+
+    public long getPortalLastSyncMs() {
+        return prefs.getLong(KEY_PORTAL_LAST_SYNC_MS, 0L);
+    }
+
+    /**
+     * Returns true at initial setup, or when an expired session has reached the scheduled closest Friday.
+     */
+    public boolean shouldPromptPortalLogin() {
+        if (!isPortalSetupDone()) {
+            return true;
+        }
+        return isPortalSessionExpired() && System.currentTimeMillis() >= getPortalReauthDueAtMs();
+    }
+
+    public void markPortalConnected(String portalUrl) {
+        SharedPreferences.Editor editor = prefs.edit()
+                .putBoolean(KEY_PORTAL_SETUP_DONE, true)
+                .putBoolean(KEY_PORTAL_CONNECTED, true)
+                .putBoolean(KEY_PORTAL_SESSION_EXPIRED, false)
+                .putLong(KEY_PORTAL_REAUTH_DUE_AT_MS, 0L)
+                .putLong(KEY_PORTAL_LAST_SYNC_MS, System.currentTimeMillis());
+        if (portalUrl != null && !portalUrl.trim().isEmpty()) {
+            editor.putString(KEY_PORTAL_URL, portalUrl.trim());
+        }
+        editor.apply();
+    }
+
+    public void markPortalSkipped() {
+        prefs.edit()
+                .putBoolean(KEY_PORTAL_SETUP_DONE, true)
+                .putBoolean(KEY_PORTAL_CONNECTED, false)
+                .apply();
+    }
+
+    /**
+     * Marks the portal session expired and schedules the re-login prompt for the closest Friday.
+     */
+    public long markPortalSessionExpired() {
+        long existingDue = getPortalReauthDueAtMs();
+        long dueAt = (isPortalSessionExpired() && existingDue > 0L)
+                ? existingDue
+                : computeClosestFridayStartMs(System.currentTimeMillis());
+        prefs.edit()
+                .putBoolean(KEY_PORTAL_CONNECTED, false)
+                .putBoolean(KEY_PORTAL_SESSION_EXPIRED, true)
+                .putLong(KEY_PORTAL_REAUTH_DUE_AT_MS, dueAt)
+                .apply();
+        return dueAt;
+    }
+
+    /**
+     * Schedules re-login for next Friday (used when user defers a Friday re-login prompt).
+     */
+    public long deferPortalReauthToNextFriday() {
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_YEAR, 1);
+        long dueAt = computeClosestFridayStartMs(cal.getTimeInMillis());
+        prefs.edit()
+                .putBoolean(KEY_PORTAL_CONNECTED, false)
+                .putBoolean(KEY_PORTAL_SESSION_EXPIRED, true)
+                .putLong(KEY_PORTAL_REAUTH_DUE_AT_MS, dueAt)
+                .apply();
+        return dueAt;
+    }
+
+    /**
+     * Computes 00:00:00.000 of the closest upcoming Friday (or today if today is Friday).
+     */
+    public static long computeClosestFridayStartMs(long fromEpochMs) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(fromEpochMs);
+        int dayOfWeek = cal.get(Calendar.DAY_OF_WEEK);
+        int daysUntilFriday = (Calendar.FRIDAY - dayOfWeek + 7) % 7;
+        cal.add(Calendar.DAY_OF_YEAR, daysUntilFriday);
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
+
+    public void savePortalMarksJson(JSONArray marksArray) {
+        String raw = marksArray == null ? "[]" : marksArray.toString();
+        prefs.edit()
+                .putString(KEY_PORTAL_MARKS_JSON, raw)
+                .putLong(KEY_PORTAL_LAST_SYNC_MS, System.currentTimeMillis())
+                .apply();
+
+        // Also update the course priority cache if portal marks contain course-level items
+        if (marksArray != null && marksArray.length() > 0) {
+            saveClassroomCoursesJson(marksArray);
+        }
+    }
+
+    public JSONArray getPortalMarksJson() {
+        String raw = prefs.getString(KEY_PORTAL_MARKS_JSON, "[]");
+        try {
+            return new JSONArray(raw);
+        } catch (JSONException ignored) {
+            return new JSONArray();
+        }
     }
 }

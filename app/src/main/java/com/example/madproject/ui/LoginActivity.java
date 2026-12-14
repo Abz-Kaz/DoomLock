@@ -198,7 +198,14 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void launchMain() {
-        startActivity(new Intent(this, MainActivity.class));
+        Class<?> target = store.shouldPromptPortalLogin()
+                ? PortalConnectActivity.class
+                : MainActivity.class;
+        Intent intent = new Intent(this, target);
+        if (target == PortalConnectActivity.class) {
+            intent.putExtra(PortalConnectActivity.EXTRA_LAUNCH_MAIN, true);
+        }
+        startActivity(intent);
         finish();
     }
 }

@@ -54,6 +54,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (savedInstanceState == null) {
             switchToTab(TAB_HOME);
+            com.example.madproject.data.PortalSyncManager.syncInBackground(this, null);
         }
     }
 

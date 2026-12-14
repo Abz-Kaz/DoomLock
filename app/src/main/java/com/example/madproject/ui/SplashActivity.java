@@ -53,8 +53,19 @@ public class SplashActivity extends AppCompatActivity {
         navigated = true;
 
         DoomLockStore store = new DoomLockStore(this);
-        Class<?> target = store.isSignedIn() ? MainActivity.class : LoginActivity.class;
-        startActivity(new Intent(this, target));
+        Class<?> target;
+        if (!store.isSignedIn()) {
+            target = LoginActivity.class;
+        } else if (store.shouldPromptPortalLogin()) {
+            target = PortalConnectActivity.class;
+        } else {
+            target = MainActivity.class;
+        }
+        Intent intent = new Intent(this, target);
+        if (target == PortalConnectActivity.class) {
+            intent.putExtra(PortalConnectActivity.EXTRA_LAUNCH_MAIN, true);
+        }
+        startActivity(intent);
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     }
