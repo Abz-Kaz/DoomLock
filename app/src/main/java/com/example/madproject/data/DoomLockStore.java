@@ -535,4 +535,22 @@ public final class DoomLockStore {
             return new JSONArray();
         }
     }
+
+    /**
+     * Returns synced university portal subjects sorted from 100% down to 0%.
+     */
+    public List<com.example.madproject.ui.Course> getPortalMarksSortedHighToLow() {
+        List<com.example.madproject.ui.Course> list = new ArrayList<>();
+        JSONArray arr = getPortalMarksJson();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject obj = arr.optJSONObject(i);
+            if (obj != null) {
+                list.add(com.example.madproject.ui.Course.fromClassroomJson(obj));
+            }
+        }
+        // Sort 100% -> 0% (weaknessScore = 100 - pct, so ascending weaknessScore = 100% down to 0%)
+        java.util.Collections.sort(list,
+                (a, b) -> Double.compare(a.getWeaknessScore(), b.getWeaknessScore()));
+        return list;
+    }
 }

@@ -7,7 +7,7 @@
     <string name="accessibility_service_description">Detects when a restricted app is opened during Focus Mode or after its daily limit and redirects you to your study priorities.</string>
     <string name="google_web_client_id">YOUR_WEB_CLIENT_ID.apps.googleusercontent.com</string>
     <string name="api_base_url">http://192.168.0.100:3000</string>
-    <string name="university_portal_url">https://portal.university.edu</string>
+    <string name="university_portal_url">https://portals.au.edu.pk/students/</string>
     <string name="auth_google_cta">Continue with Google</string>
     <string name="auth_google_unconfigured">Add your Google Cloud Web Client ID in strings.xml (google_web_client_id) to enable Google Sign-In.</string>
 

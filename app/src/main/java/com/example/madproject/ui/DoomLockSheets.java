@@ -493,6 +493,17 @@ public final class DoomLockSheets {
             showClassroomSheet(context);
         });
 
+        List<Course> portalCourses = store.getPortalMarksSortedHighToLow();
+        ((TextView) view.findViewById(R.id.tvSettingsPortalState)).setText(
+                portalCourses.isEmpty()
+                        ? "Tap to sync Marks Report from AU Portal"
+                        : portalCourses.size() + " subjects synced (100% → 0%) · Tap to view");
+
+        view.findViewById(R.id.rowSettingsPortal).setOnClickListener(v -> {
+            dialog.dismiss();
+            showPortalMarksSheet(context);
+        });
+
         view.findViewById(R.id.rowSettingsBlocker).setOnClickListener(v -> {
             dialog.dismiss();
             context.startActivity(new Intent(context, BlockerActivity.class));
@@ -594,6 +605,75 @@ public final class DoomLockSheets {
             } else {
                 com.example.madproject.data.DoomLockApiClient.syncClassroomWithGoogleAccount(context, cb);
             }
+        });
+        root.addView(btnSync);
+
+        dialog.setContentView(root);
+        dialog.show();
+    }
+
+    public static void showPortalMarksSheet(Context context) {
+        BottomSheetDialog dialog = new BottomSheetDialog(context);
+        float d = context.getResources().getDisplayMetrics().density;
+        int pad = (int) (20 * d);
+
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(pad, pad, pad, pad);
+
+        TextView title = new TextView(context);
+        title.setText("University Portal Marks");
+        title.setTextSize(18f);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setTextColor(ContextCompat.getColor(context, R.color.dl_text_primary));
+        root.addView(title);
+
+        TextView subtitle = new TextView(context);
+        subtitle.setText("Subject averages across all exam types (100% down to 0%)");
+        subtitle.setTextSize(13f);
+        subtitle.setTextColor(ContextCompat.getColor(context, R.color.dl_text_secondary));
+        subtitle.setPadding(0, (int) (4 * d), 0, (int) (14 * d));
+        root.addView(subtitle);
+
+        androidx.recyclerview.widget.RecyclerView rv = new androidx.recyclerview.widget.RecyclerView(context);
+        rv.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(context));
+        rv.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (int) (260 * d)));
+        CourseAdapter adapter = new CourseAdapter(course -> {
+            dialog.dismiss();
+            Intent intent = new Intent(context, PortalConnectActivity.class);
+            intent.putExtra(PortalConnectActivity.EXTRA_LAUNCH_MAIN, false);
+            context.startActivity(intent);
+        });
+        rv.setAdapter(adapter);
+        root.addView(rv);
+
+        TextView empty = new TextView(context);
+        empty.setText("No portal marks synced yet.\nTap Sync Portal below to open AU Portal and scan Marks Report.");
+        empty.setTextSize(13f);
+        empty.setTextColor(ContextCompat.getColor(context, R.color.dl_text_secondary));
+        empty.setGravity(Gravity.CENTER);
+        empty.setPadding(0, (int) (18 * d), 0, (int) (18 * d));
+        root.addView(empty);
+
+        DoomLockStore store = new DoomLockStore(context);
+        List<Course> initial = store.getPortalMarksSortedHighToLow();
+        adapter.submitList(initial);
+        rv.setVisibility(initial.isEmpty() ? View.GONE : View.VISIBLE);
+        empty.setVisibility(initial.isEmpty() ? View.VISIBLE : View.GONE);
+
+        com.google.android.material.button.MaterialButton btnSync =
+                new com.google.android.material.button.MaterialButton(context);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        btnLp.topMargin = (int) (14 * d);
+        btnSync.setLayoutParams(btnLp);
+        btnSync.setText("Sync Portal");
+        btnSync.setOnClickListener(v -> {
+            dialog.dismiss();
+            Intent intent = new Intent(context, PortalConnectActivity.class);
+            intent.putExtra(PortalConnectActivity.EXTRA_LAUNCH_MAIN, false);
+            context.startActivity(intent);
         });
         root.addView(btnSync);
 
