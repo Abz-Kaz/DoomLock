@@ -59,11 +59,7 @@ public class LoginActivity extends AppCompatActivity {
         GoogleSignInOptions.Builder gsoBuilder = new GoogleSignInOptions.Builder(
                 GoogleSignInOptions.DEFAULT_SIGN_IN)
                 .requestEmail()
-                .requestProfile()
-                .requestScopes(
-                        new Scope(DoomLockApiClient.SCOPE_CLASSROOM_COURSES),
-                        new Scope(DoomLockApiClient.SCOPE_CLASSROOM_COURSEWORK),
-                        new Scope(DoomLockApiClient.SCOPE_CLASSROOM_MATERIALS));
+                .requestProfile();
         if (!PLACEHOLDER_CLIENT_ID.equals(webClientId) && !webClientId.trim().isEmpty()) {
             gsoBuilder.requestIdToken(webClientId);
         }

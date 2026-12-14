@@ -603,7 +603,9 @@ public final class DoomLockSheets {
             if (context instanceof MainActivity) {
                 ((MainActivity) context).linkAndSyncClassroom(cb);
             } else {
-                com.example.madproject.data.DoomLockApiClient.syncClassroomWithGoogleAccount(context, cb);
+                btnSync.setEnabled(true);
+                btnSync.setText(defaultBtnText);
+                context.startActivity(new Intent(context, ClassroomConnectActivity.class));
             }
         });
         root.addView(btnSync);

@@ -151,42 +151,23 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void initClassroomLinkLauncher() {
-        GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                .requestEmail()
-                .requestScopes(
-                        new Scope(DoomLockApiClient.SCOPE_CLASSROOM_COURSES),
-                        new Scope(DoomLockApiClient.SCOPE_CLASSROOM_COURSEWORK),
-                        new Scope(DoomLockApiClient.SCOPE_CLASSROOM_MATERIALS))
-                .build();
-        classroomSignInClient = GoogleSignIn.getClient(this, gso);
         classroomLinkLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
                     DoomLockApiClient.ClassroomCallback cb = pendingClassroomCallback;
                     pendingClassroomCallback = null;
-                    Task<GoogleSignInAccount> task =
-                            GoogleSignIn.getSignedInAccountFromIntent(result.getData());
-                    try {
-                        GoogleSignInAccount account = task.getResult(ApiException.class);
-                        if (account != null) {
-                            DoomLockApiClient.syncClassroomWithGoogleAccount(this, cb);
-                        } else if (cb != null) {
-                            cb.onError("Google Sign-In was cancelled.");
-                        }
-                    } catch (ApiException e) {
+                    if (result.getResultCode() == RESULT_OK) {
                         if (cb != null) {
-                            cb.onError("Google Classroom link failed (code " + e.getStatusCode() + ").");
+                            cb.onSuccess(new DoomLockStore(this).getClassroomCourses());
                         }
+                    } else if (cb != null) {
+                        cb.onError("Google Classroom sync cancelled.");
                     }
                 });
     }
 
     public void linkAndSyncClassroom(DoomLockApiClient.ClassroomCallback callback) {
-        if (DoomLockApiClient.hasClassroomPermissions(this)) {
-            DoomLockApiClient.syncClassroomWithGoogleAccount(this, callback);
-        } else {
-            pendingClassroomCallback = callback;
-            classroomLinkLauncher.launch(classroomSignInClient.getSignInIntent());
-        }
+        pendingClassroomCallback = callback;
+        classroomLinkLauncher.launch(new Intent(this, ClassroomConnectActivity.class));
     }
 }
