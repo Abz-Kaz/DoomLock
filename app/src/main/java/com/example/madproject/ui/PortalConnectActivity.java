@@ -133,6 +133,7 @@ public class PortalConnectActivity extends AppCompatActivity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 progressPortal.setVisibility(View.VISIBLE);
+                handler.removeCallbacks(stepRunnable);
             }
 
             @Override
@@ -157,7 +158,7 @@ public class PortalConnectActivity extends AppCompatActivity {
 
             String action = res.optString("action", "");
             JSONObject extracted = res.optJSONObject("extractedCourse");
-            if (extracted != null) {
+            if (extracted != null && collectedCourses.size() < PortalSyncManager.MAX_PORTAL_COURSES) {
                 collectedCourses.put(extracted.optString("courseName"), extracted);
             }
 
@@ -169,8 +170,10 @@ public class PortalConnectActivity extends AppCompatActivity {
                 handler.removeCallbacks(stepRunnable);
                 handler.postDelayed(stepRunnable, STEP_POLL_DELAY_MS);
             } else if ("WAITING_FOR_MARKS_PAGE".equals(action)) {
-                tvPortalStatus.setText("Open Marks Report from the menu, then tap Sync Marks Now");
-                progressPortal.setVisibility(View.GONE);
+                tvPortalStatus.setText("Finding Marks Report...");
+                progressPortal.setVisibility(View.VISIBLE);
+                handler.removeCallbacks(stepRunnable);
+                handler.postDelayed(stepRunnable, STEP_POLL_DELAY_MS);
             } else if ("SCANNING_COURSE".equals(action)) {
                 int total = res.optInt("totalCourses", 1);
                 int nextIdx = res.optInt("nextIndex", courseIndex + 1);
@@ -183,7 +186,7 @@ public class PortalConnectActivity extends AppCompatActivity {
             } else if ("DONE".equals(action) || "DONE_ALL".equals(action)) {
                 JSONArray all = res.optJSONArray("courses");
                 if (all != null) {
-                    for (int i = 0; i < all.length(); i++) {
+                    for (int i = 0; i < all.length() && collectedCourses.size() < PortalSyncManager.MAX_PORTAL_COURSES; i++) {
                         JSONObject obj = all.optJSONObject(i);
                         if (obj != null) collectedCourses.put(obj.optString("courseName"), obj);
                     }

@@ -27,12 +27,13 @@ import java.util.Map;
 
 /**
  * Automates navigation to the university portal's Marks Report section, iterates through
- * every course and examination type, computes 0%-100% subject averages, and syncs silently
- * in the background using persisted WebView cookies.
+ * up to 13 subjects and all examination types, computes 0%-100% subject averages, and syncs
+ * silently in the background using persisted WebView cookies.
  */
 public final class PortalSyncManager {
 
-    private static final long SYNC_TIMEOUT_MS = 35000L;
+    public static final int MAX_PORTAL_COURSES = 13;
+    private static final long SYNC_TIMEOUT_MS = 60000L;
     private static final long STEP_POLL_DELAY_MS = 1400L;
 
     public interface SyncCallback {
@@ -47,15 +48,16 @@ public final class PortalSyncManager {
     /**
      * Multi-step JS driver:
      * 1) Detects login screen (LOGIN_REQUIRED).
-     * 2) Searches document + same-origin iframes using textContent (works even when mobile sidebar is collapsed)
-     *    and clicks "Marks Report" on the left (NAVIGATING_TO_MARKS).
-     * 3) Iterates each course (<select> or clickable course items), sums Obtained & Total marks across all
-     *    examination types for that subject, and computes 0%-100% averages.
-     * 4) Never returns DONE_ALL with 0 courses automatically; returns WAITING_FOR_MARKS_PAGE instead.
+     * 2) Checks headings/URL (NOT sidebar text) to see if we are on Marks Report. If not,
+     *    finds "Marks Report" in the left menu (including collapsed mobile menus & iframes) and clicks it.
+     * 3) Selects the course dropdown (preferring id/name matching course/subject, or largest option list)
+     *    and iterates up to MAX_PORTAL_COURSES (13) subjects, summing Obtained & Total marks across all
+     *    examination types for each subject.
      */
     public static String stepMarksSyncScript(int courseIndex) {
         return "(function() {"
                 + "try {"
+                + "  var MAX_COURSES = " + MAX_PORTAL_COURSES + ";"
                 + "  var docs = [document];"
                 + "  var iframes = document.querySelectorAll('iframe');"
                 + "  for (var f = 0; f < iframes.length; f++) {"
@@ -118,7 +120,20 @@ public final class PortalSyncManager {
                 + "        obtainedSum += summaryObt; totalSum += summaryTot; examTypes += 1;"
                 + "      }"
                 + "    }"
-                + "    if (totalSum <= 0) return null;"
+                + "    if (totalSum <= 0) {"
+                + "      return {"
+                + "        courseName: fallbackName || 'Subject',"
+                + "        section: '0% · No marks posted yet',"
+                + "        earnedPoints: 0,"
+                + "        maxPoints: 0,"
+                + "        gradedCount: 0,"
+                + "        pendingCount: 0,"
+                + "        weaknessScore: 50,"
+                + "        nextDeadlineTitle: '',"
+                + "        nextDeadlineAt: '',"
+                + "        alternateLink: url"
+                + "      };"
+                + "    }"
                 + "    var pct = Math.max(0, Math.min(100, Math.round((obtainedSum / totalSum) * 1000) / 10));"
                 + "    return {"
                 + "      courseName: fallbackName || 'Subject',"
@@ -133,25 +148,16 @@ public final class PortalSyncManager {
                 + "      alternateLink: url"
                 + "    };"
                 + "  }"
-                + "  var pageText = norm(document.body ? (document.body.innerText || document.body.textContent || '') : '').toLowerCase();"
                 + "  var lowerUrl = url.toLowerCase();"
-                + "  var selects = qAll('select');"
-                + "  var courseSelect = null, courseOptions = [];"
-                + "  for (var s = 0; s < selects.length; s++) {"
-                + "    var opts = selects[s].options;"
-                + "    var validOpts = [];"
-                + "    for (var o = 0; o < opts.length; o++) {"
-                + "      var txt = norm(opts[o].text);"
-                + "      var val = (opts[o].value || '').trim();"
-                + "      if (!txt || !val || /^(-+|select|choose|all)/i.test(txt)) continue;"
-                + "      validOpts.push({ index: o, value: val, text: txt });"
-                + "    }"
-                + "    if (validOpts.length >= 1) {"
-                + "      courseSelect = selects[s]; courseOptions = validOpts; break;"
+                + "  var headings = qAll('h1, h2, h3, h4, .page-title, .content-header, .breadcrumb');"
+                + "  var headingHasMarks = false;"
+                + "  for (var hd = 0; hd < headings.length; hd++) {"
+                + "    var hTxt = txtOf(headings[hd]).toLowerCase();"
+                + "    if (hTxt.indexOf('marks report') !== -1 || hTxt.indexOf('mark report') !== -1 || hTxt.indexOf('exam marks') !== -1) {"
+                + "      headingHasMarks = true; break;"
                 + "    }"
                 + "  }"
-                + "  var hasCourseSelect = courseOptions.length > 0;"
-                + "  var onMarksPage = lowerUrl.indexOf('mark') !== -1 || lowerUrl.indexOf('result') !== -1 || pageText.indexOf('marks report') !== -1 || hasCourseSelect;"
+                + "  var onMarksPage = lowerUrl.indexOf('mark') !== -1 || lowerUrl.indexOf('result') !== -1 || headingHasMarks;"
                 + "  if (!onMarksPage) {"
                 + "    var links = qAll('a, button, li, span');"
                 + "    var target = null;"
@@ -168,14 +174,39 @@ public final class PortalSyncManager {
                 + "    }"
                 + "    if (target) {"
                 + "      var clickable = target.closest ? (target.closest('a, button') || target) : target;"
+                + "      var navHref = clickable.getAttribute ? (clickable.getAttribute('href') || '') : '';"
                 + "      clickable.click();"
+                + "      if (navHref && navHref !== '#' && navHref.indexOf('javascript:') !== 0 && clickable.tagName === 'A') {"
+                + "        window.location.href = clickable.href;"
+                + "      }"
                 + "      return JSON.stringify({ action: 'NAVIGATING_TO_MARKS', url: url });"
                 + "    }"
                 + "    var toggle = document.querySelector('[data-toggle=\"push-menu\"], [data-widget=\"pushmenu\"], .sidebar-toggle, .navbar-toggler, button[aria-label*=\"menu\" i]');"
                 + "    if (toggle) { toggle.click(); }"
                 + "    return JSON.stringify({ action: 'WAITING_FOR_MARKS_PAGE', url: url });"
                 + "  }"
-                + "  if (hasCourseSelect) {"
+                + "  var selects = qAll('select');"
+                + "  var courseSelect = null, courseOptions = [], bestScore = -1;"
+                + "  for (var s = 0; s < selects.length; s++) {"
+                + "    var opts = selects[s].options;"
+                + "    var validOpts = [];"
+                + "    for (var o = 0; o < opts.length; o++) {"
+                + "      var txt = norm(opts[o].text);"
+                + "      var val = (opts[o].value || '').trim();"
+                + "      if (!txt || !val || /^(-+|select|choose|all)/i.test(txt)) continue;"
+                + "      validOpts.push({ index: o, value: val, text: txt });"
+                + "      if (validOpts.length >= MAX_COURSES) break;"
+                + "    }"
+                + "    if (validOpts.length === 0) continue;"
+                + "    var selAttr = ((selects[s].id || '') + ' ' + (selects[s].name || '') + ' ' + (selects[s].className || '')).toLowerCase();"
+                + "    var score = validOpts.length;"
+                + "    if (/course|subject|class/.test(selAttr)) score += 100;"
+                + "    if (/semester|session|term|year/.test(selAttr)) score -= 50;"
+                + "    if (score > bestScore) {"
+                + "      bestScore = score; courseSelect = selects[s]; courseOptions = validOpts;"
+                + "    }"
+                + "  }"
+                + "  if (courseSelect && courseOptions.length > 0) {"
                 + "    var selectedOpt = courseSelect.options[courseSelect.selectedIndex];"
                 + "    var currentName = selectedOpt ? norm(selectedOpt.text) : '';"
                 + "    var extracted = (currentName && !/^(-+|select|choose)/i.test(currentName)) ? extractCurrentCourseMarks(currentName) : null;"
@@ -205,6 +236,7 @@ public final class PortalSyncManager {
                 + "    var cTxt = txtOf(candidates[k]);"
                 + "    if (cTxt.length >= 3 && cTxt.length <= 90 && !/marks\\s*report/i.test(cTxt)) {"
                 + "      courseLinks.push({ el: candidates[k], name: cTxt });"
+                + "      if (courseLinks.length >= MAX_COURSES) break;"
                 + "    }"
                 + "  }"
                 + "  if (courseLinks.length > 0 && " + courseIndex + " <= courseLinks.length) {"
@@ -217,7 +249,7 @@ public final class PortalSyncManager {
                 + "    return JSON.stringify({ action: 'DONE', totalCourses: courseLinks.length, extractedCourse: ext2 });"
                 + "  }"
                 + "  var single = extractCurrentCourseMarks('University Portal Marks');"
-                + "  if (single) {"
+                + "  if (single && single.maxPoints > 0) {"
                 + "    return JSON.stringify({ action: 'DONE_ALL', courses: [single] });"
                 + "  }"
                 + "  return JSON.stringify({ action: 'WAITING_FOR_MARKS_PAGE', url: url });"
@@ -329,7 +361,7 @@ public final class PortalSyncManager {
 
                 String action = res.optString("action", "");
                 JSONObject extracted = res.optJSONObject("extractedCourse");
-                if (extracted != null) {
+                if (extracted != null && collectedCourses.size() < MAX_PORTAL_COURSES) {
                     collectedCourses.put(extracted.optString("courseName"), extracted);
                 }
 
@@ -340,10 +372,12 @@ public final class PortalSyncManager {
                     long dueAt = store.markPortalSessionExpired();
                     if (callback != null) callback.onSessionExpired(dueAt);
                 } else if ("NAVIGATING_TO_MARKS".equals(action)) {
+                    handler.removeCallbacks(runStep[0]);
                     handler.postDelayed(runStep[0], STEP_POLL_DELAY_MS);
                 } else if ("WAITING_FOR_MARKS_PAGE".equals(action)) {
                     waitingRetries[0]++;
-                    if (waitingRetries[0] <= 4) {
+                    if (waitingRetries[0] <= 5) {
+                        handler.removeCallbacks(runStep[0]);
                         handler.postDelayed(runStep[0], STEP_POLL_DELAY_MS);
                     } else {
                         finished[0] = true;
@@ -353,11 +387,12 @@ public final class PortalSyncManager {
                     }
                 } else if ("SCANNING_COURSE".equals(action)) {
                     courseIndex[0] = res.optInt("nextIndex", courseIndex[0] + 1);
+                    handler.removeCallbacks(runStep[0]);
                     handler.postDelayed(runStep[0], STEP_POLL_DELAY_MS);
                 } else if ("DONE".equals(action) || "DONE_ALL".equals(action)) {
                     JSONArray all = res.optJSONArray("courses");
                     if (all != null) {
-                        for (int i = 0; i < all.length(); i++) {
+                        for (int i = 0; i < all.length() && collectedCourses.size() < MAX_PORTAL_COURSES; i++) {
                             JSONObject obj = all.optJSONObject(i);
                             if (obj != null) collectedCourses.put(obj.optString("courseName"), obj);
                         }
@@ -386,6 +421,11 @@ public final class PortalSyncManager {
                         ? request.getUrl().toString()
                         : "";
                 return !isSafeHttpUrl(target);
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                handler.removeCallbacks(runStep[0]);
             }
 
             @Override
